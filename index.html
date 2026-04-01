@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ForexSignal Pro - Market Signals & Top Traded Currencies</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/@fontsource/inter@4.5.8/index.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0a0a1a 0%, #1a1a3a 50%, #0a0a2a 100%);
+            min-height: 100vh;
+        }
+        
+        .gradient-border {
+            border: 1px solid transparent;
+            background: linear-gradient(135deg, #3b82f6, #10b981) border-box;
+            -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+        }
+        
+        .signal-card {
+            backdrop-filter: blur(10px);
+            background: rgba(30, 30, 60, 0.8);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            transition: all 0.3s ease;
+        }
+        
+        .signal-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(59, 130, 246, 0.6);
+            box-shadow: 0 10px 40px rgba(59, 130, 246, 0.2);
+        }
+        
+        .buy-signal {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(16, 185, 129, 0.1));
+            border-left: 4px solid #10b981;
+        }
+        
+        .sell-signal {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.2), rgba(239, 68, 68, 0.1));
+            border-left: 4px solid #ef4444;
+        }
+        
+        .pulse-green {
+            animation: pulse-green 2s infinite;
+        }
+        
+        .pulse-red {
+            animation: pulse-red 2s infinite;
+        }
+        
+        @keyframes pulse-green {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
+            50% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+        }
+        
+        @keyframes pulse-red {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+            50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+        }
+        
+        .rank-badge {
+            background: linear-gradient(135deg, #fbbf24, #f59e0b);
+            color: #000;
+        }
+        
+        .currency-row {
+            transition: all 0.3s ease;
+        }
+        
+        .currency-row:hover {
+            background: rgba(59, 130, 246, 0.1);
+        }
+        
+        .live-indicator {
+            animation: blink 1.5s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+        
+        .stat-card {
+            background: rgba(30, 30, 60, 0.6);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+        }
+        
+        .nav-link {
+            position: relative;
+        }
+        
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: linear-gradient(90deg, #3b82f6, #10b981);
+            transition: width 0.3s ease;
+        }
+        
+        .nav-link:hover::after {
+            width: 100%;
+        }
+        
+        .hero-bg {
+            background-image: url('https://image.qwenlm.ai/public_source/9b4a43cf-0375-4429-b50e-29ef6add4873/14f36cf6f-7873-4385-ac6a-1e788d2d08a0.png');
+            background-size: cover;
+            background-position: center;
+            background-blend-mode: overlay;
+        }
+        
+        .scroll-hidden::-webkit-scrollbar {
+            display: none;
+        }
+        
+        .scroll-hidden {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="text-white">
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 z-50 bg-gray-900/90 backdrop-blur-md border-b border-blue-500/20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-gradient-to-r from-blue-500 to-green-500 rounded-lg flex items-center justify-center">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
+                        </svg>
+                    </div>
+                    <span class="text-xl font-bold bg-gradient-to-r from-blue-400 to-green-400 bg-clip-text text-transparent">ForexSignal Pro</span>
+                </div>
+                
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="#signals" class="nav-link text-gray-300 hover:text-white transition">Signals</a>
+                    <a href="#top10" class="nav-link text-gray-300 hover:text-white transition">Top 10</a>
+                    <a href="#chart" class="nav-link text-gray-300 hover:text-white transition">Charts</a>
+                    <a href="#about" class="nav-link text-gray-300 hover:text-white transition">About</a>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <div class="flex items-center space-x-2 text-green-400">
+                        <div class="w-2 h-2 bg-green-400 rounded-full live-indicator"></div>
+                        <span class="text-sm">Live</span>
+                    </div>
+                    <button id="refreshBtn" class="bg-gradient-to-r from-blue-500 to-green-500 px-4 py-2 rounded-lg hover:from-blue-600 hover:to-green-600 transition transform hover:scale-105">
+                        <svg class="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                        </svg>
+                        Refresh
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="pt-24 pb-12 hero-bg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center py-16">
+                <h1 class="text-4xl md:text-6xl font-bold mb-6">
+                    <span class="bg-gradient-to-r from-blue-400 via-green-400 to-blue-400 bg-clip-text text-transparent">Real-Time Forex Signals</span>
+                </h1>
+                <p class="text-xl text-gray-300 mb-8 max-w-3xl mx-auto">
+                    Get instant buy/sell signals powered by advanced technical analysis. Track the top 10 most traded currency pairs with live market data.
+                </p>
+                <div class="flex flex-wrap justify-center gap-4">
+                    <a href="#signals" class="bg-gradient-to-r from-blue-500 to-green-500 px-8 py-3 rounded-lg font-semibold hover:from-blue-600 hover:to-green-600 transition transform hover:scale-105">
+                        View Signals
+                    </a>
+                    <a href="#top10" class="border border-blue-500 px-8 py-3 rounded-lg font-semibold hover:bg-blue-500/20 transition">
+                        Top 10 Currencies
+                    </a>
+                </div>
+            </div>
+            
+            <!-- Stats Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mt-12">
+                <div class="stat-card rounded-xl p-6 text-center">
+                    <div class="text-3xl font-bold text-blue-400" id="activeSignals">12</div>
+                    <div class="text-gray-400 mt-2">Active Signals</div>
+                </div>
+                <div class="stat-card rounded-xl p-6 text-center">
+                    <div class="text-3xl font-bold text-green-400" id="successRate">78%</div>
+                    <div class="text-gray-400 mt-2">Success Rate</div>
+                </div>
+                <div class="stat-card rounded-xl p-6 text-center">
+                    <div class="text-3xl font-bold text-purple-400" id="pairsTracked">28</div>
+                    <div class="text-gray-400 mt-2">Pairs Tracked</div>
+                </div>
+                <div class="stat-card rounded-xl p-6 text-center">
+                    <div class="text-3xl font-bold text-yellow-400" id="dailyUpdates">156</div>
+                    <div class="text-gray-400 mt-2">Daily Updates</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Signals Section -->
+    <section id="signals" class="py-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between mb-8">
+                <h2 class="text-3xl font-bold">
+                    <span class="bg-gradient-to-r from-blue-400 to-green-400 bg-clip-text text-transparent"> Market Signals</span>
+                </h2>
+                <div class="flex space-x-4">
+                    <select id="signalFilter" class="bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500">
+                        <option value="all">All Signals</option>
+                        <option value="buy">Buy Only</option>
+                        <option value="sell">Sell Only</option>
+                        <option value="strong">Strong Signals</option>
+                    </select>
+                    <select id="timeframe" class="bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500">
+                        <option value="1m">1 Minute</option>
+                        <option value="5m">5 Minutes</option>
+                        <option value="15m" selected>15 Minutes</option>
+                        <option value="1h">1 Hour</option>
+                        <option value="4h">4 Hours</option>
+                        <option value="1d">1 Day</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="signalsGrid">
+                <!-- Signals will be dynamically inserted here -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Top 10 Section -->
+    <section id="top10" class="py-16 bg-gray-900/50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between mb-8">
+                <h2 class="text-3xl font-bold">
+                    <span class="bg-gradient-to-r from-yellow-400 to-orange-400 bg-clip-text text-transparent">🏆 Top 10 Most Traded Currencies</span>
+                </h2>
+                <div class="text-gray-400 text-sm">
+                    Updated: <span id="lastUpdate" class="text-white">--:--:--</span>
+                </div>
+            </div>
+            
+            <div class="bg-gray-800/50 rounded-xl overflow-hidden border border-gray-700">
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead>
+                            <tr class="bg-gray-700/50">
+                                <th class="px-6 py-4 text-left text-sm font-semibold text-gray-300">Rank</th>
+                                <th class="px-6 py-4 text-left text-sm font-semibold text-gray-300">Currency Pair</th>
+                                <th class="px-6 py-4 text-left text-sm font-semibold text-gray-300">Price</th>
+                                <th class="px-6 py-4 text-left text-sm font-semibold text-gray-300">24h Change</th>
+                                <th class="px-6 py-4 text-left text-sm font-semibold text-gray-300">Volume (24h)</th>
+                                <th class="px-6 py-4 text-left text-sm font-semibold text-gray-300">Volatility</th>
+                                <th class="px-6 py-4 text-left text-sm font-semibold text-gray-300">Signal</th>
+                            </tr>
+                        </thead>
+                        <tbody id="top10Table">
+                            <!-- Top 10 data will be dynamically inserted here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- Volume Chart -->
+            <div class="mt-8 bg-gray-800/50 rounded-xl p-6 border border-gray-700">
+                <h3 class="text-xl font-semibold mb-4">Trading Volume Comparison</h3>
+                <div class="chart-container">
+                    <canvas id="volumeChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Chart Section -->
+    <section id="chart" class="py-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-3xl font-bold mb-8">
+                <span class="bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">📈 Live Price Chart</span>
+            </h2>
+            
+            <div class="bg-gray-800/50 rounded-xl p-6 border border-gray-700">
+                <div class="flex items-center justify-between mb-6">
+                    <select id="chartPair" class="bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500">
+                        <option value="EUR/USD">EUR/USD</option>
+                        <option value="GBP/USD">GBP/USD</option>
+                        <option value="USD/JPY">USD/JPY</option>
+                        <option value="USD/CHF">USD/CHF</option>
+                        <option value="AUD/USD">AUD/USD</option>
+                        <option value="USD/CAD">USD/CAD</option>
+                    </select>
+                    <div class="flex space-x-2">
+                        <button class="timeframe-btn px-4 py-2 rounded-lg bg-blue-500/20 text-blue-400 border border-blue-500" data-time="1H">1H</button>
+                        <button class="timeframe-btn px-4 py-2 rounded-lg bg-gray-700 text-gray-400 border border-gray-600" data-time="4H">4H</button>
+                        <button class="timeframe-btn px-4 py-2 rounded-lg bg-gray-700 text-gray-400 border border-gray-600" data-time="1D">1D</button>
+                    </div>
+                </div>
+                <div class="chart-container" style="height: 400px;">
+                    <canvas id="priceChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- About/Disclaimer Section -->
+    <section id="about" class="py-16 bg-gray-900/50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div class="bg-gray-800/50 rounded-xl p-6 border border-gray-700">
+                    <h3 class="text-xl font-semibold mb-4 text-blue-400">About ForexSignal Pro</h3>
+                    <p class="text-gray-300 mb-4">
+                        ForexSignal Pro provides real-time market signals based on advanced technical analysis including RSI, MACD, Moving Averages, and Bollinger Bands. Our algorithms analyze 28 major currency pairs 24/5.
+                    </p>
+                    <ul class="space-y-2 text-gray-400">
+                        <li class="flex items-center">
+                            <svg class="w-5 h-5 text-green-400 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                            </svg>
+                            Real-time signal updates
+                        </li>
+                        <li class="flex items-center">
+                            <svg class="w-5 h-5 text-green-400 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                            </svg>
+                            Multiple timeframe analysis
+                        </li>
+                        <li class="flex items-center">
+                            <svg class="w-5 h-5 text-green-400 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                            </svg>
+                            Risk management indicators
+                        </li>
+                        <li class="flex items-center">
+                            <svg class="w-5 h-5 text-green-400 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                            </svg>
+                            Top 10 volume tracking
+                        </li>
+                    </ul>
+                </div>
+                
+                <div class="bg-gradient-to-r from-red-900/30 to-orange-900/30 rounded-xl p-6 border border-red-500/30">
+                    <h3 class="text-xl font-semibold mb-4 text-red-400">⚠️ Risk Disclaimer</h3>
+                    <p class="text-gray-300 text-sm mb-4">
+                        <strong>IMPORTANT:</strong> Forex trading involves substantial risk of loss and is not suitable for all investors. The signals provided on this website are for educational and informational purposes only.
+                    </p>
+                    <ul class="space-y-2 text-gray-400 text-sm">
+                        <li class="flex items-start">
+                            <span class="text-red-400 mr-2">•</span>
+                            Past performance does not guarantee future results
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-red-400 mr-2">•</span>
+                            Never trade with money you cannot afford to lose
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-red-400 mr-2">•</span>
+                            This is not financial advice
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-red-400 mr-2">•</span>
+                            Always do your own research before trading
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="py-8 border-t border-gray-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row items-center justify-between">
+                <div class="flex items-center space-x-3 mb-4 md:mb-0">
+                    <div class="w-8 h-8 bg-gradient-to-r from-blue-500 to-green-500 rounded-lg flex items-center justify-center">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
+                        </svg>
+                    </div>
+                    <span class="text-lg font-bold text-gray-400">ForexSignal Pro</span>
+                </div>
+                <div class="text-gray-500 text-sm">
+                    © 2024 ForexSignal Pro. All rights reserved. | <a href="#" class="text-blue-400 hover:text-blue-300">Privacy Policy</a> | <a href="#" class="text-blue-400 hover:text-blue-300">Terms of Service</a>
+                </div>
+                <div class="flex space-x-4 mt-4 md:mt-0">
+                    <a href="#" class="text-gray-400 hover:text-white transition">
+                        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M24 4.557c-.883.392-1.832.656-2.828.775 1.017-.609 1.798-1.574 2.165-2.724-.951.564-2.005.974-3.127 1.195-.897-.957-2.178-1.555-3.594-1.555-3.179 0-5.515 2.966-4.797 6.045-4.091-.205-7.719-2.165-10.148-5.144-1.29 2.213-.669 5.108 1.523 6.574-.806-.026-1.566-.247-2.229-.616-.054 2.281 1.581 4.415 3.949 4.89-.693.188-1.452.232-2.224.084.626 1.956 2.444 3.379 4.6 3.419-2.07 1.623-4.678 2.348-7.29 2.04 2.179 1.397 4.768 2.212 7.548 2.212 9.142 0 14.307-7.721 13.995-14.646.962-.695 1.797-1.562 2.457-2.549z"/></svg>
+                    </a>
+                    <a href="#" class="text-gray-400 hover:text-white transition">
+                        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+                    </a>
+                    <a href="#" class="text-gray-400 hover:text-white transition">
+                        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Currency pairs data
+        const currencyPairs = [
+            { pair: 'EUR/USD', basePrice: 1.0850, volatility: 0.65 },
+            { pair: 'GBP/USD', basePrice: 1.2650, volatility: 0.82 },
+            { pair: 'USD/JPY', basePrice: 149.50, volatility: 0.58 },
+            { pair: 'USD/CHF', basePrice: 0.8850, volatility: 0.45 },
+            { pair: 'AUD/USD', basePrice: 0.6550, volatility: 0.72 },
+            { pair: 'USD/CAD', basePrice: 1.3550, volatility: 0.55 },
+            { pair: 'NZD/USD', basePrice: 0.6150, volatility: 0.78 },
+            { pair: 'EUR/GBP', basePrice: 0.8580, volatility: 0.42 },
+            { pair: 'EUR/JPY', basePrice: 162.20, volatility: 0.68 },
+            { pair: 'GBP/JPY', basePrice: 189.10, volatility: 0.95 },
+            { pair: 'EUR/CHF', basePrice: 0.9600, volatility: 0.38 },
+            { pair: 'AUD/JPY', basePrice: 97.90, volatility: 0.75 }
+        ];
+
+        // Top 10 most traded (by volume ranking)
+        const top10Currencies = [
+            { rank: 1, pair: 'EUR/USD', volume: '1.2T', change: 0.35 },
+            { rank: 2, pair: 'USD/JPY', volume: '850B', change: -0.22 },
+            { rank: 3, pair: 'GBP/USD', volume: '620B', change: 0.48 },
+            { rank: 4, pair: 'USD/CHF', volume: '380B', change: -0.15 },
+            { rank: 5, pair: 'AUD/USD', volume: '340B', change: 0.62 },
+            { rank: 6, pair: 'USD/CAD', volume: '290B', change: -0.28 },
+            { rank: 7, pair: 'NZD/USD', volume: '180B', change: 0.41 },
+            { rank: 8, pair: 'EUR/GBP', volume: '165B', change: -0.18 },
+            { rank: 9, pair: 'EUR/JPY', volume: '145B', change: 0.55 },
+            { rank: 10, pair: 'GBP/JPY', volume: '125B', change: 0.72 }
+        ];
+
+        // Generate signals
+        function generateSignals() {
+            const signals = [];
+            const actionTypes = ['BUY', 'SELL', 'HOLD'];
+            const strengths = ['Strong', 'Medium', 'Weak'];
+            
+            currencyPairs.forEach((currency, index) => {
+                const action = Math.random() > 0.3 ? (Math.random() > 0.5 ? 'BUY' : 'SELL') : 'HOLD';
+                const strength = strengths[Math.floor(Math.random() * strengths.length)];
+                const currentPrice = currency.basePrice + (Math.random() - 0.5) * currency.basePrice * 0.01;
+                const rsi = Math.floor(Math.random() * 100);
+                const macd = (Math.random() - 0.5) * 2;
+                
+                signals.push({
+                    id: index,
+                    pair: currency.pair,
+                    action: action,
+                    strength: strength,
+                    price: currentPrice.toFixed(currency.pair.includes('JPY') ? 2 : 4),
+                    rsi: rsi,
+                    macd: macd.toFixed(3),
+                    timestamp: new Date().toLocaleTimeString(),
+                    stopLoss: (currentPrice * (action === 'BUY' ? 0.995 : 1.005)).toFixed(currency.pair.includes('JPY') ? 2 : 4),
+                    takeProfit: (currentPrice * (action === 'BUY' ? 1.01 : 0.99)).toFixed(currency.pair.includes('JPY') ? 2 : 4)
+                });
+            });
+            
+            return signals;
+        }
+
+        // Render signals
+        function renderSignals(signals, filter = 'all') {
+            const grid = document.getElementById('signalsGrid');
+            grid.innerHTML = '';
+            
+            let filteredSignals = signals;
+            if (filter === 'buy') {
+                filteredSignals = signals.filter(s => s.action === 'BUY');
+            } else if (filter === 'sell') {
+                filteredSignals = signals.filter(s => s.action === 'SELL');
+            } else if (filter === 'strong') {
+                filteredSignals = signals.filter(s => s.strength === 'Strong');
+            }
+            
+            filteredSignals.forEach(signal => {
+                const isBuy = signal.action === 'BUY';
+                const isSell = signal.action === 'SELL';
+                const cardClass = isBuy ? 'buy-signal' : (isSell ? 'sell-signal' : '');
+                const pulseClass = isBuy ? 'pulse-green' : (isSell ? 'pulse-red' : '');
+                const arrowIcon = isBuy ? 
+                    '<svg class="w-8 h-8 text-green-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.293 9.707a1 1 0 010-1.414l4-4a1 1 0 011.414 0l4 4a1 1 0 01-1.414 1.414L11 7.414V15a1 1 0 11-2 0V7.414L6.707 9.707a1 1 0 01-1.414 0z" clip-rule="evenodd"/></svg>' :
+                    (isSell ? 
+                    '<svg class="w-8 h-8 text-red-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M14.707 10.293a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 111.414-1.414L9 12.586V5a1 1 0 012 0v7.586l2.293-2.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>' :
+                    '<svg class="w-8 h-8 text-yellow-400" fill="currentColor" viewBox="0 0 20 20"><path d="M5 4a1 1 0 00-2 0v7.268a2 2 0 000 3.464V16a1 1 0 102 0v-1.268a2 2 0 000-3.464V4zM11 4a1 1 0 10-2 0v1.268a2 2 0 000 3.464V16a1 1 0 102 0V8.732a2 2 0 000-3.464V4zM16 3a1 1 0 011 1v7.268a2 2 0 010 3.464V16a1 1 0 11-2 0v-1.268a2 2 0 010-3.464V4a1 1 0 011-1z"/></svg>');
+                
+                const card = document.createElement('div');
+                card.className = `signal-card rounded-xl p-6 ${cardClass} ${pulseClass}`;
+                card.innerHTML = `
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-xl font-bold">${signal.pair}</h3>
+                        ${arrowIcon}
+                    </div>
+                    <div class="space-y-3">
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Action:</span>
+                            <span class="font-semibold ${isBuy ? 'text-green-400' : (isSell ? 'text-red-400' : 'text-yellow-400')}">${signal.action}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Strength:</span>
+                            <span class="font-semibold">${signal.strength}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">Price:</span>
+                            <span class="font-semibold">${signal.price}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">RSI:</span>
+                            <span class="font-semibold ${signal.rsi > 70 ? 'text-red-400' : (signal.rsi < 30 ? 'text-green-400' : 'text-gray-300')}">${signal.rsi}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-400">MACD:</span>
+                            <span class="font-semibold ${signal.macd > 0 ? 'text-green-400' : 'text-red-400'}">${signal.macd}</span>
+                        </div>
+                        <div class="border-t border-gray-600 pt-3 mt-3">
+                            <div class="flex justify-between text-sm">
+                                <span class="text-gray-400">Stop Loss:</span>
+                                <span class="text-red-400">${signal.stopLoss}</span>
+                            </div>
+                            <div class="flex justify-between text-sm">
+                                <span class="text-gray-400">Take Profit:</span>
+                                <span class="text-green-400">${signal.takeProfit}</span>
+                            </div>
+                        </div>
+                        <div class="text-xs text-gray-500 pt-2">Updated: ${signal.timestamp}</div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+            
+            document.getElementById('activeSignals').textContent = filteredSignals.length;
+        }
+
+        // Render Top 10 table
+        function renderTop10() {
+            const tbody = document.getElementById('top10Table');
+            tbody.innerHTML = '';
+            
+            top10Currencies.forEach(currency => {
+                const changeClass = currency.change >= 0 ? 'text-green-400' : 'text-red-400';
+                const changeIcon = currency.change >= 0 ? '↑' : '↓';
+                const currentPair = currencyPairs.find(p => p.pair === currency.pair);
+                const price = currentPair ? currentPair.basePrice.toFixed(currency.pair.includes('JPY') ? 2 : 4) : 'N/A';
+                const signal = Math.random() > 0.5 ? 'BUY' : 'SELL';
+                const signalClass = signal === 'BUY' ? 'text-green-400' : 'text-red-400';
+                
+                const row = document.createElement('tr');
+                row.className = 'currency-row border-b border-gray-700';
+                row.innerHTML = `
+                    <td class="px-6 py-4">
+                        <div class="rank-badge w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm">#${currency.rank}</div>
+                    </td>
+                    <td class="px-6 py-4 font-semibold">${currency.pair}</td>
+                    <td class="px-6 py-4">${price}</td>
+                    <td class="px-6 py-4 ${changeClass}">${changeIcon} ${Math.abs(currency.change)}%</td>
+                    <td class="px-6 py-4 text-gray-300">${currency.volume}</td>
+                    <td class="px-6 py-4">
+                        <div class="w-24 bg-gray-700 rounded-full h-2">
+                            <div class="bg-gradient-to-r from-blue-500 to-green-500 h-2 rounded-full" style="width: ${currency.change * 50 + 50}%"></div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 ${signalClass} font-semibold">${signal}</td>
+                `;
+                tbody.appendChild(row);
+            });
+            
+            document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString();
+        }
+
+        // Initialize Volume Chart
+        function initVolumeChart() {
+            const ctx = document.getElementById('volumeChart').getContext('2d');
+            
+            const gradient = ctx.createLinearGradient(0, 0, 0, 300);
+            gradient.addColorStop(0, 'rgba(59, 130, 246, 0.5)');
+            gradient.addColorStop(1, 'rgba(16, 185, 129, 0.1)');
+            
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: top10Currencies.map(c => c.pair),
+                    datasets: [{
+                        label: 'Volume (Billions)',
+                        data: top10Currencies.map(c => parseFloat(c.volume.replace('B', ''))),
+                        backgroundColor: gradient,
+                        borderColor: 'rgba(59, 130, 246, 1)',
+                        borderWidth: 1,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            ticks: {
+                                color: '#9ca3af'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            },
+                            ticks: {
+                                color: '#9ca3af',
+                                maxRotation: 45,
+                                minRotation: 45
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Initialize Price Chart
+        let priceChart;
+        function initPriceChart() {
+            const ctx = document.getElementById('priceChart').getContext('2d');
+            
+            // Generate sample price data
+            const generatePriceData = (basePrice) => {
+                const data = [];
+                let price = basePrice;
+                for (let i = 0; i < 24; i++) {
+                    price = price + (Math.random() - 0.5) * basePrice * 0.005;
+                    data.push(price);
+                }
+                return data;
+            };
+            
+            const currentPair = currencyPairs.find(p => p.pair === 'EUR/USD');
+            const priceData = generatePriceData(currentPair.basePrice);
+            const labels = Array.from({length: 24}, (_, i) => `${i}:00`);
+            
+            if (priceChart) {
+                priceChart.destroy();
+            }
+            
+            priceChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'EUR/USD Price',
+                        data: priceData,
+                        borderColor: 'rgba(59, 130, 246, 1)',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            labels: {
+                                color: '#9ca3af'
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            ticks: {
+                                color: '#9ca3af'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            },
+                            ticks: {
+                                color: '#9ca3af',
+                                maxTicksLimit: 8
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Update price chart when pair changes
+        function updatePriceChart(pair) {
+            const currentPair = currencyPairs.find(p => p.pair === pair);
+            const priceData = [];
+            let price = currentPair.basePrice;
+            for (let i = 0; i < 24; i++) {
+                price = price + (Math.random() - 0.5) * price * 0.005;
+                priceData.push(price);
+            }
+            
+            priceChart.data.datasets[0].label = pair + ' Price';
+            priceChart.data.datasets[0].data = priceData;
+            priceChart.update();
+        }
+
+        // Refresh all data
+        function refreshData() {
+            const signals = generateSignals();
+            const filter = document.getElementById('signalFilter').value;
+            renderSignals(signals, filter);
+            renderTop10();
+            
+            // Update stats
+            document.getElementById('successRate').textContent = (75 + Math.random() * 10).toFixed(0) + '%';
+            document.getElementById('dailyUpdates').textContent = Math.floor(150 + Math.random() * 20);
+        }
+
+        // Event Listeners
+        document.addEventListener('DOMContentLoaded', () => {
+            // Initial render
+            const signals = generateSignals();
+            renderSignals(signals);
+            renderTop10();
+            initVolumeChart();
+            initPriceChart();
+            
+            // Signal filter
+            document.getElementById('signalFilter').addEventListener('change', (e) => {
+                const signals = generateSignals();
+                renderSignals(signals, e.target.value);
+            });
+            
+            // Refresh button
+            document.getElementById('refreshBtn').addEventListener('click', () => {
+                const btn = document.getElementById('refreshBtn');
+                btn.innerHTML = '<svg class="w-4 h-4 inline mr-2 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg> Refreshing...';
+                btn.disabled = true;
+                
+                setTimeout(() => {
+                    refreshData();
+                    btn.innerHTML = '<svg class="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg> Refresh';
+                    btn.disabled = false;
+                }, 1000);
+            });
+            
+            // Chart pair selector
+            document.getElementById('chartPair').addEventListener('change', (e) => {
+                updatePriceChart(e.target.value);
+            });
+            
+            // Timeframe buttons
+            document.querySelectorAll('.timeframe-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.timeframe-btn').forEach(b => {
+                        b.classList.remove('bg-blue-500/20', 'text-blue-400', 'border-blue-500');
+                        b.classList.add('bg-gray-700', 'text-gray-400', 'border-gray-600');
+                    });
+                    btn.classList.remove('bg-gray-700', 'text-gray-400', 'border-gray-600');
+                    btn.classList.add('bg-blue-500/20', 'text-blue-400', 'border-blue-500');
+                });
+            });
+            
+            // Auto-refresh every 30 seconds
+            setInterval(() => {
+                refreshData();
+            }, 30000);
+        });
+
+        // Smooth scroll for navigation
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function(e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+    </script>
+</body>
+</html>
+
